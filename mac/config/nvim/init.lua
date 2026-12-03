@@ -177,6 +177,14 @@ require("lazy").setup({
   },
 
   {
+    "Julian/lean.nvim",
+    event = { "BufReadPre *.lean", "BufNewFile *.lean" },
+    init = function()
+      vim.g.lean_config = { mappings = true }
+    end,
+  },
+
+  {
     "L3MON4D3/LuaSnip",
     version = "v2.*",
     build = "make install_jsregexp",

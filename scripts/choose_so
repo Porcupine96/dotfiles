@@ -43,7 +43,7 @@ declare -a options=(
 function to_url() {
   case "$1" in
     "Monorepo Merge Requests")    echo "https://gitlab.vpn.zowie.ai/platform/monorepo/-/merge_requests?scope=all&state=opened&author_username=lukasz.kazmierczak" ;;
-    "ClusterConf Merge Requests") echo "https://gitlab.vpn.zowie.ai/infrastructure/cluster-conf/-/merge_requests" ;;
+    "ClusterConf Merge Requests") echo "https://gitlab.vpn.zowie.ai/infrastructure/cluster-conf/-/merge_requests/?sort=created_date&state=opened&author_username=lukasz.kazmierczak&first_page_size=100" ;;
     "Admin Test Account")         echo "https://admin.vpn.zowie.ai/environments/aa23bb62336f43bf84710b834217564d" ;;
     "Jira")                       echo "https://chatbotize.atlassian.net/jira/software/projects/EI/boards/65" ;;
     "Weather")                    echo "https://m.meteo.pl/krakow/60" ;;

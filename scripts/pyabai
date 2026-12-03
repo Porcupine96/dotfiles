@@ -3,91 +3,65 @@
 import json
 import subprocess
 
+from collections import Counter
 from time import sleep
 
-SPACE_TARGET = 10
-
-displays = json.loads(subprocess.check_output(["yabai", "-m", "query", "--displays"]))
-spaces = json.loads(subprocess.check_output(["yabai", "-m", "query", "--spaces"]))
-
-current_display = {str(s["index"]): str(s["display"]) for s in spaces}
-
-print(current_display)
-
-# format: off
-layout_2 = {
-    "1": ["1", "2", "3", "4", "5", "6", "7", "8"],
-    "2": ["9", "10"],
-}
-# format: on
-
-# format: off
-layout_3 = {
-    "1": ["1", "2", "3", "4"],
-    "2": ["8", "9", "10"],
-    "3": ["5", "6", "7"],
-}
-# format: on
-
-for i in range(SPACE_TARGET - len(spaces)):
-    subprocess.check_output(["yabai", "-m", "space", "--create"])
+IPAD = "4B035119-D2E5-4CBA-B327-AF2277F7B35A"  # iPad mini via Sidecar
+# spaces per display, in display order (yabai numbers spaces in one run across displays in that order)
+LAYOUTS = {1: [10], 2: [8, 2], 3: [4, 3, 3]}
 
 
-# Build a mapping of display -> list of spaces for safe destruction
-display_spaces = {}
-for space_id, display_id in current_display.items():
-    if display_id not in display_spaces:
-        display_spaces[display_id] = []
-    display_spaces[display_id].append(int(space_id))
-
-# Sort spaces in each display by ID
-for display_id in display_spaces:
-    display_spaces[display_id].sort()
-
-# Safely destroy spaces > SPACE_TARGET, ensuring each display keeps at least one space
-for s in current_display:
-    if int(s) > SPACE_TARGET:
-        display_id = current_display[s]
-        # Only destroy if this display will still have at least one space remaining
-        if len(display_spaces[display_id]) > 1:
-            subprocess.check_output(["yabai", "-m", "space", s, "--destroy"])
-            display_spaces[display_id].remove(int(s))
-            sleep(0.25)
-        else:
-            print(f"Skipping destruction of space {s} - would leave display {display_id} with no spaces")
+def yabai(*args):
+    return subprocess.check_output(["yabai", "-m", *map(str, args)])
 
 
-if len(displays) == 2:
-    for tg_d, tg_s in layout_2.items():
-        for spc in tg_s:
-            c_d = current_display[spc]
-            if c_d != tg_d:
-                print(f"Moving {spc} from {c_d} to {tg_d}")
-                subprocess.check_output(
-                    ["yabai", "-m", "space", spc, "--display", tg_d]
-                )
-                sleep(0.25)
+def query(what):
+    return json.loads(yabai("query", f"--{what}"))
 
 
-if len(displays) == 3:
-    for tg_d, tg_s in layout_3.items():
-        for spc in tg_s:
-            c_d = current_display[spc]
-            if c_d != tg_d:
-                print(f"Moving {spc} from {c_d} to {tg_d}")
-                subprocess.check_output(
-                    ["yabai", "-m", "space", spc, "--display", tg_d]
-                )
-                sleep(0.25)
+displays = query("displays")
+ipad = next((d["index"] for d in displays if d["uuid"] == IPAD), None)
+others = [d["index"] for d in displays if d["index"] != ipad]
+want = dict(zip(others, LAYOUTS[len(others)]))
+if ipad:
+    want[ipad] = 1
+
+prev = None
+for _ in range(30):  # each step fixes one space; the bound only guards against a stuck loop
+    spaces = query("spaces")
+    have = Counter(s["display"] for s in spaces)
+    if have == prev:  # yabai exits 0 but does nothing when its scripting addition isn't loaded
+        print("yabai ignored the space change; is the scripting addition loaded? (sudo yabai --load-sa)")
+        break
+    prev = have
+    src = next((d for d in want if have[d] > want[d]), None)
+    dst = next((d for d in want if have[d] < want[d]), None)
+    last = max((s["index"] for s in spaces if s["display"] == src), default=None)
+    if src and dst:
+        print(f"Moving {last} from {src} to {dst}")
+        yabai("space", last, "--display", dst)
+    elif dst:
+        print(f"Creating space on {dst}")
+        yabai("space", "--create", dst)
+    elif src:
+        print(f"Destroying {last} on {src}")
+        yabai("space", last, "--destroy")
+    else:
+        break
+    sleep(0.25)
+
+spaces = query("spaces")
+logical = sorted(s["index"] for s in spaces if s["display"] != ipad)  # space numbers as if no iPad
 
 
 def move_to_space(app, space):
-    subprocess.check_output(
-        ["yabai", "-m", "rule", "--apply", f"app={app}", "manage=on", f"space={space}"]
-    )
+    yabai("rule", "--apply", f"app={app}", "manage=on", f"space={logical[space - 1]}")
 
 
-move_to_space("kitty", 1)
+if ipad:
+    yabai("rule", "--apply", "app=kitty", "manage=on", f"display={ipad}")
+else:
+    move_to_space("kitty", 1)
 move_to_space("Zen", 2)
 move_to_space("Emacs", 3)
 move_to_space("Anki", 4)

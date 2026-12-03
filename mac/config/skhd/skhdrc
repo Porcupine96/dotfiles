@@ -31,7 +31,7 @@ cmd + ctrl + shift - l  : yabai -m display --focus east
 # ctrl + cmd - 1  : yabai -m window --display 1; yabai -m display --focus 1
 
 # focus space
-# shortcut: yabai SA can't focus spaces on macOS 27 (asmvik/yabai#2802), so cmd-1..0 fall through
+# shortcut: yabai SA can't focus spaces on macOS 27 (asmvik/yabai#2802), so cmd-1..9 fall through
 # to native "Switch to Desktop N" (set to cmd+N in Keyboard Shortcuts). Uncomment once SA supports 27.
 # cmd - 1 : yabai -m space --focus 1
 # cmd - 2 : yabai -m space --focus 2
@@ -42,7 +42,9 @@ cmd + ctrl + shift - l  : yabai -m display --focus east
 # cmd - 7 : yabai -m space --focus 7
 # cmd - 8 : yabai -m space --focus 8
 # cmd - 9 : yabai -m space --focus 9
-# cmd - 0 : yabai -m space --focus 10
+# shortcut: native "Switch to Desktop 10" does nothing, but yabai can focus space 10 without SA while it is
+# visible on some display (it is the iPad's space). Can't reach a hidden space 10 until SA supports 27.
+cmd - 0 : yabai -m space --focus 10
 
 cmd - 0x32 : /Users/lukaszkazmierczak/dotfiles/scripts/cycle
 
